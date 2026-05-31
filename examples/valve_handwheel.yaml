@@ -1,0 +1,217 @@
+schema_version: 0.1.0
+makegraph_id: mg_valve_handwheel_2026_05_31_demo01
+created_at: '2026-05-31T10:15:00+02:00'
+updated_at: '2026-05-31T10:18:00+02:00'
+intent:
+  status: known
+  value:
+    user_request: Replacement handwheel for damaged 6-inch isolation valve.
+    asset_context: Offshore platform, hydrocarbon process line, class 150-600.
+    urgency: Replacement required within 5 days.
+    desired_outcome: Manufacturable replacement part routed to a qualified European supplier.
+  provenance:
+  - kind: source_evidence
+    id: ev_operator_note_01
+  confidence: 0.95
+source_evidence:
+  status: partial
+  value:
+  - evidence_id: ev_photo_01
+    kind: photo
+    uri: uploads/handwheel_damaged_phone_01.jpg
+    captured_at: '2026-05-31T09:42:00+02:00'
+  - evidence_id: ev_erp_text_01
+    kind: erp_text
+    uri: erp://asset/HW-IV-6IN/text
+  - evidence_id: ev_drawing_01
+    kind: drawing
+    uri: uploads/handwheel_drawing_partial.pdf
+  - evidence_id: ev_operator_note_01
+    kind: operator_note
+    uri: uploads/operator_note_handwheel_2026_05_31.txt
+  provenance:
+  - kind: context_engine
+    id: ce_capture_pipeline_v1
+  confidence: 0.8
+  notes: Drawing exists but material and dimensions are incomplete.
+part_family:
+  status: ranked
+  value:
+    taxonomy_path: Fluid Handling > Valve > Manual Actuation > Handwheel
+    governed_family: Valve - Manual Actuation - Handwheel - Hydrocarbon Process - Class 150-600
+    parent_fallback: Manual valve actuation component
+    similar_cases:
+    - case_handwheel_2025_03_offshore_A
+    - case_handwheel_2025_07_refinery_B
+  provenance:
+  - kind: context_engine
+    id: ce_part_family_classifier_v0
+  - kind: foundation_model
+    id: pfm_valve_v0
+  confidence: 0.78
+  notes: Top-1 family ranked above parent fallback. Routed to expert review if confidence < 0.70.
+geometry:
+  status: inferred
+  value:
+    key_features:
+    - rim profile
+    - spoke pattern
+    - hub
+    - shaft bore
+    - keyway
+    interfaces:
+    - hub/shaft fit
+    - keyway
+    dimensions:
+      outer_diameter:
+        value_mm: 320
+        tolerance_mm: 5
+        status: inferred
+      hub_bore_diameter:
+        status: missing
+      keyway_width:
+        status: missing
+  provenance:
+  - kind: foundation_model
+    id: geom_proposal_v0
+  - kind: source_evidence
+    id: ev_photo_01
+  confidence: 0.55
+  notes: Outer diameter inferred from photo scale reference. Hub bore and keyway must be measured.
+function_service:
+  status: known
+  value:
+    pressure: Class 150-600
+    temperature: Ambient to 150 C (process-line typical)
+    fluid: Hydrocarbon liquid
+    load: Manual torque, infrequent actuation
+    environment: Offshore, salt-spray exposure
+    duty_cycle: Low frequency
+  provenance:
+  - kind: source_evidence
+    id: ev_erp_text_01
+  confidence: 0.9
+material:
+  status: inferred
+  value:
+    material_class: metal
+    grade: cast iron or steel (handwheel-typical)
+    compatibility:
+    - offshore salt-spray (with coating)
+    substitutes:
+    - ductile iron
+    - low-alloy steel
+  provenance:
+  - kind: part_family_inference
+    id: family_default_handwheel_metal
+  confidence: 0.6
+  notes: Material grade missing on drawing. Substitution candidates listed from family defaults; supplier
+    confirmation required.
+process_route:
+  status: ranked
+  value:
+  - route: machining
+    rank: 1
+    confidence: 0.7
+    notes: Local job shops with CNC + finishing capacity; preferred for 5-day lead time.
+  - route: casting
+    rank: 2
+    confidence: 0.4
+    notes: Considered if volume or geometry justifies tooling cost; lead time likely > 5 days.
+  provenance:
+  - kind: foundation_model
+    id: process_proposal_v0
+  - kind: physical_compiler
+    id: compiler_v0
+  confidence: 0.65
+tolerance_qa:
+  status: inferred
+  value:
+    critical_dimensions:
+    - hub_bore_diameter
+    - keyway_width
+    - shaft_fit_class
+    gdt:
+    - concentricity of hub bore to outer diameter
+    - flatness of mounting face
+    inspection_steps:
+    - incoming check on bore
+    - incoming check on keyway
+    - outer diameter check
+    - flatness check
+    - surface finish check
+    - material certificate if structural grade is required
+    test_needs: []
+  provenance:
+  - kind: part_family_inference
+    id: family_default_handwheel_qa
+  confidence: 0.7
+quote_state:
+  status: blocked
+  value:
+    rfq_id: rfq_mg_valve_handwheel_2026_05_31_demo01
+    blocking_reasons:
+    - hub_bore_diameter is missing
+    - keyway_width is missing
+    - material grade not confirmed
+    supplier_questions:
+    - Confirm hub bore diameter (mm) after on-site measurement.
+    - Confirm keyway width and depth (mm) after on-site measurement.
+    - Confirm acceptable material grades for offshore hydrocarbon service.
+    received_quotes: []
+  provenance:
+  - kind: physical_compiler
+    id: compiler_v0
+  confidence: 0.9
+  notes: Draft RFQ created but blocked until hub bore and keyway are measured.
+supplier_route:
+  status: ranked
+  value:
+  - supplier_id: sup_no_cnc_workshop_42
+    machine_fit: CNC turning + milling, finishing in-house
+    certifications:
+    - ISO 9001
+    geography: Norway
+    capacity: Available within 5 days
+    lead_time_days: 4
+    rank: 1
+    confidence: 0.7
+  - supplier_id: sup_se_jobshop_17
+    machine_fit: CNC machining centre
+    certifications:
+    - ISO 9001
+    geography: Sweden
+    capacity: Available within 5 days
+    lead_time_days: 5
+    rank: 2
+    confidence: 0.6
+  provenance:
+  - kind: context_engine
+    id: ce_jobshop_mapper_v1
+  confidence: 0.65
+  notes: Ranking will be re-scored once hub bore and material grade are confirmed.
+risk:
+  status: medium
+  value:
+    safety: Low - handwheel is not a pressure-containing part.
+    certification: Material certificate required if structural grade is specified.
+    missing_evidence:
+    - hub_bore_diameter
+    - keyway_width
+    - material grade
+    substitution_risk: Moderate - family default substitutes are acceptable for non-pressure-bearing parts
+      but require supplier confirmation.
+  provenance:
+  - kind: physical_compiler
+    id: compiler_v0
+  confidence: 0.85
+feedback:
+  status: revised
+  value: {}
+  provenance:
+  - kind: physical_compiler
+    id: compiler_v0
+  confidence: 0.5
+  notes: Feedback fields are omitted until the relevant events occur (quote acceptance, inspection, build,
+    field installation). Status 'revised' indicates the MakeGraph has been updated once after initial
+    generation.

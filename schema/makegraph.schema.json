@@ -1,0 +1,525 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ivaldi.com/schema/d2pl/makegraph/0.1.0",
+  "title": "D2PL MakeGraph",
+  "description": "Typed, auditable, uncertainty-aware production-state representation for the D2PL physical compiler. Preliminary schema sketch (v0.1.0) accompanying the SPRIND Next Frontier AI submission by Ivaldi Norway AS.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "makegraph_id",
+    "created_at",
+    "intent",
+    "source_evidence",
+    "part_family"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.1.0",
+      "description": "Schema version for this MakeGraph instance."
+    },
+    "makegraph_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable identifier for this MakeGraph instance."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp at which the MakeGraph was first generated."
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp at which the MakeGraph was last updated."
+    },
+    "intent": { "$ref": "#/$defs/node_intent" },
+    "source_evidence": { "$ref": "#/$defs/node_source_evidence" },
+    "part_family": { "$ref": "#/$defs/node_part_family" },
+    "geometry": { "$ref": "#/$defs/node_geometry" },
+    "function_service": { "$ref": "#/$defs/node_function_service" },
+    "material": { "$ref": "#/$defs/node_material" },
+    "process_route": { "$ref": "#/$defs/node_process_route" },
+    "tolerance_qa": { "$ref": "#/$defs/node_tolerance_qa" },
+    "quote_state": { "$ref": "#/$defs/node_quote_state" },
+    "supplier_route": { "$ref": "#/$defs/node_supplier_route" },
+    "risk": { "$ref": "#/$defs/node_risk" },
+    "feedback": { "$ref": "#/$defs/node_feedback" }
+  },
+  "$defs": {
+    "provenance_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "source_evidence",
+            "part_family_inference",
+            "foundation_model",
+            "physical_compiler",
+            "expert_review",
+            "supplier_feedback",
+            "inspection_result",
+            "field_feedback",
+            "context_engine"
+          ],
+          "description": "Where this value came from."
+        },
+        "id": {
+          "type": "string",
+          "description": "Reference to the originating evidence, component or reviewer."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional human-readable note."
+        }
+      }
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Calibrated confidence in [0, 1]. Calibration target: expected calibration error and selective-prediction risk against expert review and supplier-acceptance outcomes."
+    },
+    "node_base": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "value": {
+          "description": "The actual content of this node (shape varies by node group)."
+        },
+        "provenance": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/provenance_entry" }
+        },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "notes": { "type": "string" }
+      }
+    },
+    "node_intent": {
+      "allOf": [
+        { "$ref": "#/$defs/node_base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["known", "inferred", "missing"]
+            },
+            "value": {
+              "type": "object",
+              "properties": {
+                "user_request": { "type": "string" },
+                "asset_context": { "type": "string" },
+                "urgency": { "type": "string" },
+                "desired_outcome": { "type": "string" }
+              }
+            },
+            "provenance": true,
+            "confidence": true,
+            "notes": true
+          }
+        }
+      ]
+    },
+    "node_source_evidence": {
+      "allOf": [
+        { "$ref": "#/$defs/node_base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["known", "partial", "conflicting"]
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["evidence_id", "kind"],
+                "additionalProperties": false,
+                "properties": {
+                  "evidence_id": { "type": "string" },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "photo", "scan", "drawing", "cad", "step", "brep",
+                      "mesh", "micro_ct", "bom", "manual", "erp_text",
+                      "maintenance_note", "operator_note", "oem_requirement"
+                    ]
+                  },
+                  "uri": { "type": "string" },
+                  "captured_at": { "type": "string", "format": "date-time" }
+                }
+              }
+            },
+            "provenance": true,
+            "confidence": true,
+            "notes": true
+          }
+        }
+      ]
+    },
+    "node_part_family": {
+      "allOf": [
+        { "$ref": "#/$defs/node_base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ranked", "accepted", "review_required"]
+            },
+            "value": {
+              "type": "object",
+              "required": ["taxonomy_path", "governed_family"],
+              "properties": {
+                "taxonomy_path": { "type": "string" },
+                "governed_family": { "type": "string" },
+                "parent_fallback": { "type": "string" },
+                "similar_cases": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                }
+              }
+            },
+            "provenance": true,
+            "confidence": true,
+            "notes": true
+          }
+        }
+      ]
+    },
+    "node_geometry": {
+      "allOf": [
+        { "$ref": "#/$defs/node_base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["known", "inferred", "missing", "blocked"]
+            },
+            "value": {
+              "type": "object",
+              "properties": {
+                "key_features": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "interfaces": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "dimensions": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "value_mm": { "type": "number" },
+                      "tolerance_mm": { "type": "number" },
+                      "status": {
+                        "type": "string",
+                        "enum": ["known", "inferred", "missing"]
+                      }
+                    }
+                  }
+                },
+                "cad_target": { "type": "string" },
+                "mesh_uri": { "type": "string" },
+                "scan_uri": { "type": "string" }
+              }
+            },
+            "provenance": true,
+            "confidence": true,
+            "notes": true
+          }
+        }
+      ]
+    },
+    "node_function_service": {
+      "allOf": [
+        { "$ref": "#/$defs/node_base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["known", "inferred", "missing"]
+            },
+            "value": {
+              "type": "object",
+              "properties": {
+                "pressure": { "type": "string" },
+                "temperature": { "type": "string" },
+                "fluid": { "type": "string" },
+                "load": { "type": "string" },
+                "environment": { "type": "string" },
+                "duty_cycle": { "type": "string" }
+              }
+            },
+            "provenance": true,
+            "confidence": true,
+            "notes": true
+          }
+        }
+      ]
+    },
+    "node_material": {
+      "allOf": [
+        { "$ref": "#/$defs/node_base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["known", "inferred", "blocked"]
+            },
+            "value": {
+              "type": "object",
+              "properties": {
+                "material_class": { "type": "string" },
+                "grade": { "type": "string" },
+                "compatibility": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "substitutes": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                }
+              }
+            },
+            "provenance": true,
+            "confidence": true,
+            "notes": true
+          }
+        }
+      ]
+    },
+    "node_process_route": {
+      "allOf": [
+        { "$ref": "#/$defs/node_base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ranked", "blocked", "review_required"]
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["route"],
+                "properties": {
+                  "route": {
+                    "type": "string",
+                    "enum": [
+                      "machining", "additive", "casting",
+                      "forming", "repair", "remanufacturing"
+                    ]
+                  },
+                  "rank": { "type": "integer", "minimum": 1 },
+                  "confidence": { "$ref": "#/$defs/confidence" },
+                  "notes": { "type": "string" }
+                }
+              }
+            },
+            "provenance": true,
+            "confidence": true,
+            "notes": true
+          }
+        }
+      ]
+    },
+    "node_tolerance_qa": {
+      "allOf": [
+        { "$ref": "#/$defs/node_base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["known", "inferred", "missing"]
+            },
+            "value": {
+              "type": "object",
+              "properties": {
+                "critical_dimensions": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "gdt": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "inspection_steps": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "test_needs": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                }
+              }
+            },
+            "provenance": true,
+            "confidence": true,
+            "notes": true
+          }
+        }
+      ]
+    },
+    "node_quote_state": {
+      "allOf": [
+        { "$ref": "#/$defs/node_base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["draft", "sent", "blocked", "accepted"]
+            },
+            "value": {
+              "type": "object",
+              "properties": {
+                "rfq_id": { "type": "string" },
+                "blocking_reasons": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "supplier_questions": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "received_quotes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "supplier_id": { "type": "string" },
+                      "price_eur": { "type": "number" },
+                      "lead_time_days": { "type": "integer" }
+                    }
+                  }
+                },
+                "accepted_quote": { "type": "string" }
+              }
+            },
+            "provenance": true,
+            "confidence": true,
+            "notes": true
+          }
+        }
+      ]
+    },
+    "node_supplier_route": {
+      "allOf": [
+        { "$ref": "#/$defs/node_base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["ranked", "blocked", "accepted"]
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["supplier_id"],
+                "properties": {
+                  "supplier_id": { "type": "string" },
+                  "machine_fit": { "type": "string" },
+                  "certifications": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  },
+                  "geography": { "type": "string" },
+                  "capacity": { "type": "string" },
+                  "lead_time_days": { "type": "integer" },
+                  "rank": { "type": "integer", "minimum": 1 },
+                  "confidence": { "$ref": "#/$defs/confidence" }
+                }
+              }
+            },
+            "provenance": true,
+            "confidence": true,
+            "notes": true
+          }
+        }
+      ]
+    },
+    "node_risk": {
+      "allOf": [
+        { "$ref": "#/$defs/node_base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["low", "medium", "high", "review_required"]
+            },
+            "value": {
+              "type": "object",
+              "properties": {
+                "safety": { "type": "string" },
+                "certification": { "type": "string" },
+                "missing_evidence": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "substitution_risk": { "type": "string" }
+              }
+            },
+            "provenance": true,
+            "confidence": true,
+            "notes": true
+          }
+        }
+      ]
+    },
+    "node_feedback": {
+      "allOf": [
+        { "$ref": "#/$defs/node_base" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["pass", "fail", "revised"]
+            },
+            "value": {
+              "type": "object",
+              "properties": {
+                "supplier_rejection": { "type": "string" },
+                "inspection_result": { "type": "string" },
+                "build_outcome": { "type": "string" },
+                "field_outcome": { "type": "string" }
+              }
+            },
+            "provenance": true,
+            "confidence": true,
+            "notes": true
+          }
+        }
+      ]
+    }
+  }
+}
